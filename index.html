@@ -1,425 +1,392 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Infografía: Lectura como Medicina</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+    <title>AI Age Detection App</title>
+    <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
     <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
         body {
-            font-family: 'Lato', sans-serif;
-            background-color: #f0f4f8;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
         }
-        h1, h2, h3 {
-            font-family: 'Poppins', sans-serif;
-        }
-        .chart-container {
-            position: relative;
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 900px;
             width: 100%;
-            max-width: 600px;
-            margin-left: auto;
-            margin-right: auto;
-            height: 300px;
-            max-height: 400px;
         }
-        @media (min-width: 768px) {
-            .chart-container {
-                height: 350px;
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .video-container {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        #video {
+            border-radius: 10px;
+            max-width: 100%;
+            height: auto;
+            transform: scaleX(-1);
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform: scaleX(-1);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .status.loading {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status.ready {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .info-box {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+
+        .info-box h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .info-box ul {
+            padding-left: 20px;
+            color: #666;
+        }
+
+        .info-box li {
+            margin: 5px 0;
+        }
+
+        #detectionInfo {
+            text-align: center;
+            margin-top: 15px;
+            padding: 10px;
+            background: #e7f3ff;
+            border-radius: 8px;
+            color: #004085;
+            min-height: 30px;
+        }
+
+        .loader {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
             }
-        }
-        .flowchart-arrow {
-            font-size: 2.5rem;
-            line-height: 1;
-            color: #42A2D6;
-        }
-        .book-card {
-            background-color: #ffffff;
-            border-left: 5px solid #2D5389;
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-        }
-        .book-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .subtitle {
+                font-size: 1em;
+            }
         }
     </style>
 </head>
-<body class="text-gray-800">
+<body>
+    <div class="container">
+        <h1>🎭 AI Age Detection</h1>
+        <p class="subtitle">Real-time age estimation using artificial intelligence</p>
 
-    <header class="bg-white shadow-md sticky top-0 z-10">
-        <div class="container mx-auto px-6 py-4">
-            <h1 class="text-2xl md:text-3xl font-bold text-center text-[#2D5389]">Lectura como Medicina</h1>
-            <p class="text-center text-sm md:text-base text-gray-600 mt-2">
-                Presentado por: <strong>Miguel Fuentes</strong> y <strong>Silvia Díaz</strong><br>
-                Fecha: <strong>19 al 27 de Julio</strong>
-            </p>
+        <div id="status" class="status loading">
+            <span class="loader"></span>
+            <span id="statusText">Loading AI models...</span>
         </div>
-    </header>
 
-    <main class="container mx-auto px-6 py-8">
-        
-        <section id="hook" class="text-center mb-16">
-            <h2 class="text-3xl md:text-5xl font-bold text-[#2D5389] mb-4">El Poder Curativo de las Historias</h2>
-            <p class="text-lg md:text-xl max-w-3xl mx-auto mb-8">¿Sabías que la lectura puede ser una poderosa herramienta para tu bienestar? Descubre la ciencia y el arte de la biblioterapia.</p>
-            <div class="bg-gradient-to-r from-[#42A2D6] to-[#2D5389] text-white p-8 rounded-xl shadow-lg max-w-md mx-auto">
-                <p class="text-2xl font-bold mb-2">Reduce el estrés hasta en un</p>
-                <p class="text-8xl font-bold">68%</p>
-                <p class="text-xl mt-2">con solo 6 minutos de lectura al día.</p>
-            </div>
-        </section>
+        <div class="video-container">
+            <video id="video" width="640" height="480" autoplay muted></video>
+        </div>
 
-        <section id="what-is-it" class="mb-16">
-            <div class="bg-white rounded-xl shadow-md p-8">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-                    <div>
-                        <h2 class="text-3xl font-bold text-[#2D5389] mb-4">¿Qué es la Biblioterapia?</h2>
-                        <p class="mb-4 text-lg">Es el uso de los libros y la lectura de forma guiada como una herramienta terapéutica para promover la salud mental y el bienestar emocional. Es una disciplina que combina la psicología y la bibliotecología para ayudar a las personas a comprenderse a sí mismas y a afrontar los desafíos de la vida.</p>
-                        <p class="text-lg">No se trata solo de leer, sino de interactuar con una historia para sanar y crecer.</p>
-                    </div>
-                    <div class="flex flex-col items-center justify-center space-y-4">
-                         <div class="text-center bg-blue-100 p-4 rounded-lg shadow-sm w-48">
-                            <span class="text-4xl">📖</span>
-                            <h3 class="font-bold text-[#2D5389]">El Libro</h3>
-                            <p class="text-sm">La herramienta</p>
-                        </div>
-                        <div class="text-2xl text-[#42A2D6]">+</div>
-                        <div class="text-center bg-orange-100 p-4 rounded-lg shadow-sm w-48">
-                            <span class="text-4xl">🙋‍♂️</span>
-                            <h3 class="font-bold text-[#F28526]">El Lector</h3>
-                            <p class="text-sm">El protagonista</p>
-                        </div>
-                         <div class="text-2xl text-[#42A2D6]">+</div>
-                        <div class="text-center bg-yellow-100 p-4 rounded-lg shadow-sm w-48">
-                             <span class="text-4xl">🤝</span>
-                            <h3 class="font-bold text-[#F4B33D]">El Guía</h3>
-                            <p class="text-sm">El facilitador</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
+        <div class="controls">
+            <button id="startBtn" disabled>Start Camera</button>
+            <button id="stopBtn" disabled>Stop Camera</button>
+        </div>
 
-        <section id="how-it-works" class="mb-16">
-            <h2 class="text-3xl font-bold text-center text-[#2D5389] mb-8">El Viaje Terapéutico: ¿Cómo Funciona?</h2>
-            <div class="flex flex-col md:flex-row items-center justify-center md:space-x-4 space-y-4 md:space-y-0">
-                <div class="text-center p-6 bg-white rounded-lg shadow-md w-64 h-64 flex flex-col justify-center">
-                    <h3 class="font-bold text-xl text-[#2D5389]">1. Identificación</h3>
-                    <p class="text-5xl my-2">🤝</p>
-                    <p>"Este personaje se siente como yo. No estoy solo en esto."</p>
-                </div>
-                <div class="flowchart-arrow transform md:rotate-0 rotate-90">&rarr;</div>
-                <div class="text-center p-6 bg-white rounded-lg shadow-md w-64 h-64 flex flex-col justify-center">
-                    <h3 class="font-bold text-xl text-[#42A2D6]">2. Catarsis</h3>
-                    <p class="text-5xl my-2">💧</p>
-                    <p>Liberación de emociones reprimidas en un espacio seguro.</p>
-                </div>
-                <div class="flowchart-arrow transform md:rotate-0 rotate-90">&rarr;</div>
-                <div class="text-center p-6 bg-white rounded-lg shadow-md w-64 h-64 flex flex-col justify-center">
-                    <h3 class="font-bold text-xl text-[#F28526]">3. Introspección</h3>
-                    <p class="text-5xl my-2">💡</p>
-                    <p>Comprensión de los propios problemas desde una nueva perspectiva.</p>
-                </div>
-                 <div class="flowchart-arrow transform md:rotate-0 rotate-90">&rarr;</div>
-                <div class="text-center p-6 bg-white rounded-lg shadow-md w-64 h-64 flex flex-col justify-center">
-                    <h3 class="font-bold text-xl text-[#F4B33D]">4. Universalización</h3>
-                    <p class="text-5xl my-2">🌍</p>
-                    <p>Conciencia de que las propias vivencias son compartidas por otros.</p>
-                </div>
-            </div>
-        </section>
-        
-        <section id="benefits" class="mb-16">
-            <h2 class="text-3xl font-bold text-center text-[#2D5389] mb-8">Beneficios Comprobados por la Ciencia</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div class="bg-white rounded-xl shadow-md p-8">
-                    <h3 class="text-2xl font-bold text-center mb-4">Principales Áreas de Impacto</h3>
-                    <div class="chart-container">
-                        <canvas id="impactAreasChart"></canvas>
-                    </div>
-                    <p class="text-center mt-4">La lectura influye positivamente en múltiples aspectos de la salud mental y cognitiva.</p>
-                </div>
-                <div class="bg-white rounded-xl shadow-md p-8">
-                    <h3 class="text-2xl font-bold text-center mb-4">Más Efectiva que Otros Métodos</h3>
-                     <div class="chart-container">
-                        <canvas id="stressReliefChart"></canvas>
-                    </div>
-                    <p class="text-center mt-4">Estudios demuestran que la lectura supera a otras actividades comunes para reducir el estrés.</p>
-                </div>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8">
-                <div class="bg-white rounded-xl shadow-md p-8">
-                    <h3 class="text-2xl font-bold text-center mb-4">Impacto en Pacientes de Quimioterapia</h3>
-                    <p class="text-lg mb-4">Un estudio reciente (Australia, 2025) en el *Journal of Perioperative Oncology Nursing* observó que la lectura guiada en voz alta durante la quimioterapia disminuyó el estrés (33%) y la ansiedad (29%) en 4 semanas, además de un incremento significativo en el bienestar emocional.</p>
-                </div>
-                <div class="bg-white rounded-xl shadow-md p-8">
-                    <h3 class="text-2xl font-bold text-center mb-4">Conexión en Adolescentes con Leucemia</h3>
-                    <p class="text-lg mb-4">Una investigación (Taiwán, 2025) en el *Journal of Pediatric Nursing* mostró que adolescentes con leucemia u osteosarcoma experimentaron menor afecto negativo y mayor "conexión" interna tras 30 días de biblioterapia interactiva con álbumes ilustrados.</p>
-                </div>
-            </div>
-        </section>
+        <div id="detectionInfo"></div>
 
-        <section id="guide" class="mb-16">
-            <h2 class="text-3xl font-bold text-center text-[#2D5389] mb-8">Tu Guía Práctica de Biblioterapia</h2>
-            <div class="relative wrap overflow-hidden p-10 h-full">
-                <div class="border-2-2 absolute border-opacity-20 border-gray-700 h-full border" style="left: 50%"></div>
-                
-                <div class="mb-8 flex justify-between items-center w-full right-timeline">
-                    <div class="order-1 w-5/12"></div>
-                    <div class="z-20 flex items-center order-1 bg-[#2D5389] shadow-xl w-12 h-12 rounded-full">
-                        <h1 class="mx-auto font-semibold text-lg text-white">1</h1>
-                    </div>
-                    <div class="order-1 bg-white rounded-lg shadow-xl w-5/12 px-6 py-4">
-                        <h3 class="font-bold text-gray-800 text-xl">Selecciona tu Libro</h3>
-                        <p class="text-sm leading-snug tracking-wide text-gray-900 text-opacity-100">Elige una obra que resuene contigo. La ficción, poesía o memorias suelen ser más efectivas que la autoayuda directa.</p>
-                    </div>
-                </div>
+        <div class="info-box">
+            <h3>How It Works</h3>
+            <ul>
+                <li><strong>Face Detection:</strong> Uses a neural network to detect faces in real-time</li>
+                <li><strong>Age Estimation:</strong> Analyzes facial features to estimate age</li>
+                <li><strong>Privacy First:</strong> All processing happens locally in your browser</li>
+                <li><strong>No Data Storage:</strong> No images or data are uploaded or stored</li>
+            </ul>
+        </div>
+    </div>
 
-                <div class="mb-8 flex justify-between flex-row-reverse items-center w-full left-timeline">
-                    <div class="order-1 w-5/12"></div>
-                    <div class="z-20 flex items-center order-1 bg-[#42A2D6] shadow-xl w-12 h-12 rounded-full">
-                        <h1 class="mx-auto text-white font-semibold text-lg">2</h1>
-                    </div>
-                    <div class="order-1 bg-white rounded-lg shadow-xl w-5/12 px-6 py-4">
-                        <h3 class="font-bold text-gray-800 text-xl">Lee Activamente</h3>
-                        <p class="text-sm leading-snug tracking-wide text-gray-900 text-opacity-100">Subraya, anota tus pensamientos en los márgenes y hazte preguntas. No seas un lector pasivo.</p>
-                    </div>
-                </div>
-                
-                <div class="mb-8 flex justify-between items-center w-full right-timeline">
-                    <div class="order-1 w-5/12"></div>
-                    <div class="z-20 flex items-center order-1 bg-[#F28526] shadow-xl w-12 h-12 rounded-full">
-                        <h1 class="mx-auto font-semibold text-lg text-white">3</h1>
-                    </div>
-                    <div class="order-1 bg-white rounded-lg shadow-xl w-5/12 px-6 py-4">
-                        <h3 class="font-bold text-gray-800 text-xl">Reflexiona y Proyecta</h3>
-                        <p class="text-sm leading-snug tracking-wide text-gray-900 text-opacity-100">Tómate un tiempo después de leer. Escribe en un diario o habla con alguien sobre lo que aprendiste. ¿Cómo puedes aplicarlo a tu vida?</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-
-        <section id="recommendations" class="mb-16">
-            <h2 class="text-3xl font-bold text-center text-[#2D5389] mb-8">Recetario Literario para el Alma</h2>
-            
-            <div class="bg-white rounded-xl shadow-lg p-8 mb-12 border-t-8 border-[#2D5389]">
-                <h3 class="text-2xl font-bold text-center mb-4">Caso de Estudio: Un Testimonio de Resiliencia</h3>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
-                    <div class="md:col-span-1 flex justify-center">
-                        <div class="bg-gray-800 text-white w-48 h-64 rounded-lg shadow-2xl flex flex-col justify-between p-4">
-                            <div>
-                                <p class="text-xs">Miguel Fuentes</p>
-                                <h4 class="text-xl font-bold mt-2">El año en que aprendí a vivir</h4>
-                            </div>
-                            <p class="text-right text-4xl">🌅</p>
-                        </div>
-                    </div>
-                    <div class="md:col-span-2">
-                        <p class="text-lg mb-4">Esta obra es un ejemplo perfecto de biblioterapia en acción. Narra un viaje a través del cáncer que no solo cuenta una historia, sino que ofrece compañía y demuestra cómo la adversidad puede transformarse en un profundo aprendizaje sobre la vida, el amor y el propósito.</p>
-                        <blockquote class="border-l-4 border-[#F28526] pl-4 italic text-gray-600">
-                            "La verdadera protección no estaba en esconder mis miedos, sino en mostrarles que era posible sentirlos y seguir adelante."
-                        </blockquote>
-                    </div>
-                </div>
-            </div>
-
-            <h3 class="text-2xl font-bold text-center mb-6">Otras Lecturas Recomendadas por Temática</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                <div class="book-card p-6 rounded-lg shadow-md">
-                    <h4 class="font-bold text-xl mb-2">Resiliencia y Superación</h4>
-                    <ul class="list-disc list-inside text-gray-700">
-                        <li>El hombre en busca de sentido</li>
-                        <li>Los patitos feos</li>
-                        <li>Más fuerte que el odio</li>
-                    </ul>
-                </div>
-                <div class="book-card p-6 rounded-lg shadow-md">
-                    <h4 class="font-bold text-xl mb-2">Duelo y Pérdida</h4>
-                    <ul class="list-disc list-inside text-gray-700">
-                        <li>El año del pensamiento mágico</li>
-                        <li>El camino de las lágrimas</li>
-                        <li>Sobre el duelo y el dolor</li>
-                    </ul>
-                </div>
-                <div class="book-card p-6 rounded-lg shadow-md">
-                    <h4 class="font-bold text-xl mb-2">Crecimiento Personal</h4>
-                    <ul class="list-disc list-inside text-gray-700">
-                        <li>El Alquimista</li>
-                        <li>Inteligencia Emocional</li>
-                        <li>El poder de ahora</li>
-                    </ul>
-                </div>
-                 <div class="book-card p-6 rounded-lg shadow-md">
-                    <h4 class="font-bold text-xl mb-2">Empatía y Perspectiva</h4>
-                    <ul class="list-disc list-inside text-gray-700">
-                        <li>La lección de August</li>
-                        <li>El viejo y el mar</li>
-                        <li>Cada día</li>
-                    </ul>
-                </div>
-                <div class="book-card p-6 rounded-lg shadow-md">
-                    <h4 class="font-bold text-xl mb-2">Enfermedad Crónica</h4>
-                    <ul class="list-disc list-inside text-gray-700">
-                        <li>¿Cómo? ¿Que yo tengo una...?</li>
-                        <li>El cuaderno de Maya</li>
-                        <li>El insólito peregrinaje...</li>
-                    </ul>
-                </div>
-                 <div class="book-card p-6 rounded-lg shadow-md">
-                    <h4 class="font-bold text-xl mb-2">Para Familias y Cuidadores</h4>
-                    <ul class="list-disc list-inside text-gray-700">
-                        <li>Tus hijos a prueba de traumas</li>
-                        <li>Qué puedo hacer con la...</li>
-                        <li>Diálogos con mi nieto</li>
-                    </ul>
-                </div>
-            </div>
-        </section>
-
-        <section id="bibliography" class="mb-16">
-            <h2 class="text-3xl font-bold text-center text-[#2D5389] mb-8">Bibliografía</h2>
-            <div class="bg-white rounded-xl shadow-md p-8">
-                <ul class="list-disc list-inside text-gray-700 space-y-2">
-                    <li>Comunidad Baratz. (2019). *Biblioterapia: el poder de los libros para sanar*.</li>
-                    <li>Universidad del Rosario. (2017). *La biblioterapia: una herramienta para el bienestar*.</li>
-                    <li>Canal Salud Aluma. (2021). *Biblioterapia: la lectura como terapia*.</li>
-                    <li>El Diario.es. (2021). *Biblioterapia: el poder de los libros para sanar el alma*.</li>
-                    <li>Dialnet. (2019). *La biblioterapia como herramienta de intervención en el ámbito educativo*.</li>
-                    <li>Neuronup. (2021). *Beneficios de la lectura para el cerebro*.</li>
-                    <li>Psicología y Mente. (2020). *Biblioterapia: qué es, tipos y beneficios*.</li>
-                    <li>Thomas, J. (2011). *Bibliotherapy: An Overview*. Journal of Consulting and Clinical Psychology.</li>
-                    <li>Universidad Industrial de Santander. (2020). *Efectos de la biblioterapia en la salud mental de niños durante la pandemia de COVID-19*.</li>
-                    <li>Fuentes, M. (2025). *El año en que aprendí a vivir*. Heredia, C.R.: Miguel Fuentes Durán.</li>
-                    <li>El País. (2020). *Los mejores libros de autoayuda para leer en 2020*.</li>
-                    <li>G.L.E.C. (2020). *¿Cómo? ¿Que yo tengo una enfermedad crónica?*.</li>
-                    <li>UNESCO. (2023). *Renacer en el deporte: La inspiradora historia de resiliencia y superación de Maggie Leri*.</li>
-                    <li>Dougy Center. (n.d.). *Libros recomendados sobre el duelo*.</li>
-                    <li>Universidad Nacional Autónoma de México. (2020). *Estrategias de lectura activa*.</li>
-                </ul>
-            </div>
-        </section>
-
-    </main>
-
-    <footer class="bg-[#2D5389] text-white text-center p-6">
-        <p>La lectura es un viaje que se disfruta mejor en compañía. Comparte lo que lees.</p>
-        <p class="text-sm mt-4 opacity-70">Infografía creada con HTML, Tailwind CSS y Chart.js. No se utilizó SVG ni Mermaid JS.</p>
-    </footer>
-    
     <script>
-        function wrapLabels(labels, maxLength) {
-            return labels.map(label => {
-                if (label.length <= maxLength) {
-                    return label;
-                }
-                const words = label.split(' ');
-                const lines = [];
-                let currentLine = '';
-                words.forEach(word => {
-                    if ((currentLine + word).length > maxLength) {
-                        lines.push(currentLine.trim());
-                        currentLine = '';
-                    }
-                    currentLine += word + ' ';
-                });
-                lines.push(currentLine.trim());
-                return lines;
-            });
+        const video = document.getElementById('video');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const statusDiv = document.getElementById('status');
+        const statusText = document.getElementById('statusText');
+        const detectionInfo = document.getElementById('detectionInfo');
+
+        let stream = null;
+        let detectionInterval = null;
+        let modelsLoaded = false;
+
+        // Model paths
+        const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+
+        // Update status
+        function updateStatus(message, type = 'loading') {
+            statusDiv.className = `status ${type}`;
+            statusText.textContent = message;
+            if (type !== 'loading') {
+                const loader = statusDiv.querySelector('.loader');
+                if (loader) loader.style.display = 'none';
+            }
         }
 
-        const tooltipTitleCallback = (tooltipItems) => {
-            const item = tooltipItems[0];
-            let label = item.chart.data.labels[item.dataIndex];
-            if (Array.isArray(label)) {
-                return label.join(' ');
+        // Load face-api models
+        async function loadModels() {
+            try {
+                updateStatus('Loading AI models... This may take a moment.', 'loading');
+
+                await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+                await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
+                await faceapi.nets.ageGenderNet.loadFromUri(MODEL_URL);
+
+                modelsLoaded = true;
+                updateStatus('AI models loaded! Click "Start Camera" to begin.', 'ready');
+                startBtn.disabled = false;
+            } catch (error) {
+                console.error('Error loading models:', error);
+                updateStatus('Error loading AI models. Please refresh the page.', 'error');
             }
-            return label;
-        };
-        
-        const sharedChartOptions = {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    position: 'bottom',
-                     labels: {
-                        color: '#333',
-                        font: {
-                           family: "'Lato', sans-serif",
-                        }
+        }
+
+        // Start camera
+        async function startCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: { ideal: 640 },
+                        height: { ideal: 480 }
                     }
-                },
-                tooltip: {
-                    callbacks: {
-                        title: tooltipTitleCallback
-                    }
+                });
+                video.srcObject = stream;
+
+                video.addEventListener('loadedmetadata', () => {
+                    startBtn.disabled = true;
+                    stopBtn.disabled = false;
+                    updateStatus('Camera active - detecting faces...', 'ready');
+                    startDetection();
+                });
+            } catch (error) {
+                console.error('Error accessing camera:', error);
+                updateStatus('Error accessing camera. Please grant camera permissions.', 'error');
+            }
+        }
+
+        // Stop camera
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                video.srcObject = null;
+                stream = null;
+            }
+
+            if (detectionInterval) {
+                clearInterval(detectionInterval);
+                detectionInterval = null;
+            }
+
+            // Clear canvas
+            const canvas = document.querySelector('canvas');
+            if (canvas) {
+                canvas.remove();
+            }
+
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            detectionInfo.textContent = '';
+            updateStatus('Camera stopped. Click "Start Camera" to resume.', 'ready');
+        }
+
+        // Detect faces and age
+        async function detectFaces() {
+            if (!video.srcObject) return;
+
+            try {
+                const detections = await faceapi
+                    .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions())
+                    .withFaceLandmarks()
+                    .withAgeAndGender();
+
+                // Clear previous canvas
+                const existingCanvas = document.querySelector('canvas');
+                if (existingCanvas) {
+                    existingCanvas.remove();
                 }
+
+                if (detections.length > 0) {
+                    // Create new canvas
+                    const canvas = faceapi.createCanvasFromMedia(video);
+                    canvas.style.position = 'absolute';
+                    canvas.style.top = '0';
+                    canvas.style.left = '0';
+                    document.querySelector('.video-container').append(canvas);
+
+                    const displaySize = { width: video.width, height: video.height };
+                    faceapi.matchDimensions(canvas, displaySize);
+
+                    const resizedDetections = faceapi.resizeResults(detections, displaySize);
+
+                    // Draw detections
+                    resizedDetections.forEach(detection => {
+                        const box = detection.detection.box;
+                        const age = Math.round(detection.age);
+                        const gender = detection.gender;
+                        const genderProbability = Math.round(detection.genderProbability * 100);
+
+                        // Draw box
+                        const drawBox = new faceapi.draw.DrawBox(box, {
+                            label: `Age: ${age} | ${gender} (${genderProbability}%)`
+                        });
+                        drawBox.draw(canvas);
+                    });
+
+                    // Update info
+                    const faceCount = detections.length;
+                    const ages = detections.map(d => Math.round(d.age)).join(', ');
+                    detectionInfo.textContent = `Detected ${faceCount} face${faceCount > 1 ? 's' : ''} - Estimated age${faceCount > 1 ? 's' : ''}: ${ages}`;
+                } else {
+                    detectionInfo.textContent = 'No faces detected. Position yourself in front of the camera.';
+                }
+            } catch (error) {
+                console.error('Detection error:', error);
             }
-        };
+        }
 
-        const palette = {
-            blue: '#2D5389',
-            lightBlue: '#42A2D6',
-            yellow: '#F4B33D',
-            orange: '#F28526',
-            red: '#E44D3A'
-        };
+        // Start detection loop
+        function startDetection() {
+            // Run detection every 100ms
+            detectionInterval = setInterval(() => {
+                detectFaces();
+            }, 100);
+        }
 
-        const impactAreasCtx = document.getElementById('impactAreasChart').getContext('2d');
-        new Chart(impactAreasCtx, {
-            type: 'doughnut',
-            data: {
-                labels: wrapLabels(['Reducción de Estrés y Ansiedad', 'Mejora del Estado de Ánimo', 'Afrontamiento de Enfermedades', 'Salud Cognitiva'], 30), // Increased maxLength
-                datasets: [{
-                    label: 'Áreas de Impacto',
-                    data: [40, 30, 20, 10],
-                    backgroundColor: [palette.lightBlue, palette.yellow, palette.orange, palette.blue],
-                    borderColor: '#f0f4f8',
-                    borderWidth: 4
-                }]
-            },
-            options: { ...sharedChartOptions }
+        // Event listeners
+        startBtn.addEventListener('click', startCamera);
+        stopBtn.addEventListener('click', stopCamera);
+
+        // Load models on page load
+        window.addEventListener('load', () => {
+            loadModels();
         });
 
-        const stressReliefCtx = document.getElementById('stressReliefChart').getContext('2d');
-        new Chart(stressReliefCtx, {
-            type: 'bar',
-            data: {
-                labels: wrapLabels(['Lectura', 'Escuchar Música', 'Tomar un café o té', 'Pasear', 'Jugar Videojuegos'], 20),
-                datasets: [{
-                    label: '% Reducción de Estrés',
-                    data: [68, 61, 54, 42, 21],
-                    backgroundColor: [palette.blue, palette.lightBlue, palette.yellow, palette.orange, palette.red],
-                    borderColor: [palette.blue, palette.lightBlue, palette.yellow, palette.orange, palette.red],
-                    borderWidth: 1
-                }]
-            },
-            options: {
-                ...sharedChartOptions,
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        ticks: {
-                            callback: function(value) {
-                                return value + '%'
-                            }
-                        }
-                    }
-                },
-                plugins: {
-                    legend: {
-                        display: false
-                    },
-                    tooltip: {
-                        callbacks: {
-                            title: tooltipTitleCallback
-                        }
-                    }
-                }
-            }
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            stopCamera();
         });
     </script>
 </body>
